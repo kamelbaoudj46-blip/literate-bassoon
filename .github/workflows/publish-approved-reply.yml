@@ -1,0 +1,31 @@
+name: Publish Notion-approved Facebook reply
+
+on:
+  repository_dispatch:
+    types: [publish-approved-facebook-reply]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: notion-facebook-reply-${{ github.event.client_payload.notion_page_id || github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: >-
+      github.event_name == 'repository_dispatch' &&
+      github.event.action == 'publish-approved-facebook-reply' &&
+      github.event.client_payload.notion_page_id != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out automation code
+        uses: actions/checkout@v4
+      - name: Verify Notion approval and publish reply
+        env:
+          NOTION_PAGE_ID: ${{ github.event.client_payload.notion_page_id }}
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+          META_PAGE_ACCESS_TOKEN: ${{ secrets.META_PAGE_ACCESS_TOKEN }}
+          META_GRAPH_API_VERSION: ${{ vars.META_GRAPH_API_VERSION }}
+        run: python3 scripts/publish_approved_reply.py
